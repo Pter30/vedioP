@@ -55,7 +55,7 @@ def transcribe(p, model_dir):
     st = _asr.create_stream()
     st.accept_waveform(16000, np.frombuffer(raw, dtype=np.float32))
     _asr.decode_stream(st)
-    return st.result.text
+    return st.result
 
 
 def qc(p, shot, cfg):
@@ -79,8 +79,15 @@ def qc(p, shot, cfg):
     if cfg["qc"]["asr_model_dir"] and shot["provider"] != "mock":
         from pypinyin import lazy_pinyin  # 按读音比较：品牌名常被识别成同音字
         clean = lambda s: lazy_pinyin(re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", s).lower())
-        heard = transcribe(p, cfg["qc"]["asr_model_dir"])
-        match = round(difflib.SequenceMatcher(None, clean(shot["spoken"]), clean(heard)).ratio(), 3)
+        res = transcribe(p, cfg["qc"]["asr_model_dir"])
+        heard, want = res.text, clean(shot["spoken"])
+        toks = [(clean(k), t) for k, t in zip(res.tokens, res.timestamps) if clean(k)]
+        n = len(want)
+        # 模型说完台词后偶尔会自己加话：台词逐字念对时，在多余内容开始前剪断
+        if span and len(toks) > n and [y for k, _ in toks[:n] for y in k] == want:
+            cut = min(toks[n][1] - 0.13, toks[n - 1][1] + 0.35)  # 合成时会再留 0.12 秒尾巴
+            span, heard = (span[0], max(cut, toks[n - 1][1])), shot["spoken"]
+        match = round(difflib.SequenceMatcher(None, want, clean(heard)).ratio(), 3)
         if match < cfg["qc"]["min_text_match"]:
             bad.append(f"台词不符（{match}）：{heard}")
     return dict(ok=not bad, issues=bad, span=span, match=match)

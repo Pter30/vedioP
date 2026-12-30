@@ -102,6 +102,9 @@ python3 run.py try
 ## 自动质检的边界
 
 自动检查画幅、时长、黑屏、卡住、有没有声音。填写 `qc.asr_model_dir` 并安装 `sherpa-onnx numpy pypinyin` 后，还会核对台词。
+**强烈建议开启**：实测模型说完台词后会偶尔自己加话，开启后会自动剪掉。模型下载：
+https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+
 脸像不像、口型、手指、背景人物变形需要人工在 `review.html` 里挑。
 
 ## 测试

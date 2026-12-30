@@ -124,8 +124,8 @@ class Job:
             mp, m = self.meta(k, t), rj(self.meta(k, t), {})
             if m.get("status") != "done":
                 continue
-            if "qc" not in m or m.get("qc_cfg") != {**self.cfg["qc"], "v": 3}:
-                m["qc"], m["qc_cfg"] = media.qc(mp.with_suffix(".mp4"), self.plan["shots"][k], self.cfg), {**self.cfg["qc"], "v": 3}
+            if "qc" not in m or m.get("qc_cfg") != {**self.cfg["qc"], "v": 4}:
+                m["qc"], m["qc_cfg"] = media.qc(mp.with_suffix(".mp4"), self.plan["shots"][k], self.cfg), {**self.cfg["qc"], "v": 4}
                 wj(mp, m)
             rows.append((k, t, m["qc"]))
         cards = "".join(

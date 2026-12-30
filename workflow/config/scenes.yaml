@@ -1,0 +1,18 @@
+# look -> 服装；scenes -> 该段可用场景。image 可空：为空时只用文字描述场景
+looks:
+  home: 浅粉色真丝长袖睡袍，粉色洗脸发箍，几乎素颜
+  glam: 白色长袖衬衫配白色半身长裙，长卷发，淡妆，小耳钉
+scenes:
+  vanity:   {desc: 真实住宅里的梳妆台前，桌面有些杂乱，白纱窗帘透进早晨自然光, image: {file: assets/generated/s_vanity.png, prompt: 真实住宅的梳妆台一角，桌面稍微杂乱，白纱窗帘，早晨自然光，手机竖拍，无人物，无文字}}
+  bathroom: {desc: 普通住宅浴室的镜柜旁，暖色顶灯，毛巾和牙杯入镜, image: {file: assets/generated/s_bathroom.png, prompt: 普通住宅浴室镜柜旁，暖色顶灯，毛巾和牙杯，手机竖拍，无人物，无文字}}
+  store_a:  {desc: 商场美妆门店内，暖色层架灯，背景有两三位顾客背对镜头走动, image: {file: assets/generated/s_store_a.png, prompt: 高端美妆门店内景，暖色层架灯，远处两三位顾客背影，手机竖拍，无品牌标识，无文字}}
+  store_b:  {desc: 门店木地板走廊，顶部暖光，远处有人聊天, image: {file: assets/generated/s_store_b.png, prompt: 门店木地板走廊，顶部暖光，远处有人聊天，手机竖拍，无品牌标识，无文字}}
+  street_a: {desc: 红砖老街步行道，阴天柔光，身后有路人经过, image: {file: assets/generated/s_street_a.png, prompt: 红砖老建筑步行街，阴天柔光，路人，绿植，手机竖拍，无招牌文字}}
+  street_b: {desc: 梧桐树下的城市街边，下午侧光，远处有行人和车, image: {file: assets/generated/s_street_b.png, prompt: 梧桐树下的城市街边，下午侧光，远处行人和车，手机竖拍，无招牌文字}}
+segments:
+  hook:     {scenes: [vanity, bathroom], action: 坐着面对镜头，一只手用化妆棉轻按脸颊，像在和朋友视频聊天}
+  endorse:  {scenes: [store_a, store_b], action: 朝镜头慢慢走两步，边走边说，一只手自然抬起}
+  offer:    {scenes: [store_a, store_b], action: 站定，身体微微前倾，说到价格时抬一下手}
+  gifts:    {scenes: [store_b, store_a], action: 双手在胸前自然比划，语气惊喜但不夸张}
+  reassure: {scenes: [street_a, street_b], action: 边走边说，轻轻点头，表情放松}
+  cta:      {scenes: [street_a, street_b], action: 停下脚步直视镜头，说完露出自然的微笑}

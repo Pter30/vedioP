@@ -1,0 +1,4 @@
+runs/
+assets/generated/
+__pycache__/
+.env

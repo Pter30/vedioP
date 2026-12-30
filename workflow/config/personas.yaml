@@ -1,0 +1,19 @@
+# cleared: 肖像与声音均已拿到授权后，才改成 true；否则禁止正式生成
+p1:
+  name: 人物改
+  cleared: false
+  voice: ""      # 授权声音样本 wav/mp3，建议 5-10 秒；所有镜头共用，保证音色统一
+  images:
+    - {file: ../面试作品/人物改/14.png}
+    - {file: ../面试作品/人物改/2.png}
+    - {file: ../面试作品/人物改/4.png}
+v1:
+  name: 纯虚拟人物（由生图模型从文字生成，不对应真人）
+  cleared: false
+  voice: ""
+  images:
+    - file: assets/generated/v1_face.png
+      prompt: 一位虚构的三十多岁中国女性，正面半身，手机自拍质感，素颜淡妆，皮肤有自然毛孔和细纹，左右脸轻微不对称，有碎发，普通室内窗光，纯色墙面，竖图
+    - file: assets/generated/v1_half.png
+      prompt: 图1中的同一位女性，微侧身半身照，五官与图1完全一致，自然站立，手机拍摄，普通室内光，竖图
+      refs: [assets/generated/v1_face.png]

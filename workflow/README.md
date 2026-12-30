@@ -26,6 +26,30 @@ python3 run.py all --mock --count 3
 
 结果在 `runs/cemoy_v1_mock/final/`。
 
+## 开通 HappyWan API
+
+1. 用阿里云账号登录[百炼控制台](https://bailian.console.aliyun.com/)，地域选**华北2（北京）**，按提示开通服务并完成实名认证。
+2. 进入"密钥管理 / API-Key"，点"创建 API Key"并复制。需要主账号或有权限的子账号。
+3. 确认账户有余额，然后在自己的终端设置密钥：
+
+```bash
+export DASHSCOPE_API_KEY="你的密钥"
+```
+
+4. 免费检查密钥和地址：
+
+```bash
+python3 run.py ping
+```
+
+5. 付费试一条 3 秒 480P 短片（按 0.3 元/秒约 0.9 元，不计入预算上限）：
+
+```bash
+python3 run.py try
+```
+
+密钥和 `base_url` 必须属于同一地域。单价以控制台显示为准。
+
 ## 正式生产
 
 1. 设置密钥（不要写进文件或提交）：HappyWan 用 `DASHSCOPE_API_KEY`，Seedance 和生图用 `ARK_API_KEY`。

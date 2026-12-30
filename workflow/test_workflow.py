@@ -64,6 +64,8 @@ class T(unittest.TestCase):
 
     def job(self, provider="happywan", **kw):
         cfg = copy.deepcopy(planner.load())
+        cfg["providers"]["happywan"]["inline_media"] = False
+        cfg["personas"] = ["p1"]
         cfg.update(name="t", count=4, takes=1, provider=provider, **kw)
         cfg["vars"] = {k: "一月八号" for k in cfg["vars"]}
         cfg["_personas"]["p1"].update(cleared=True, voice=str(self.tmp / "voice.wav"))
@@ -136,6 +138,7 @@ class T(unittest.TestCase):
 
     def test_gates_and_diversity(self):
         cfg = planner.load()
+        cfg["personas"] = ["p1"]
         with self.assertRaises(planner.ConfigError):
             planner.check(cfg, False)
         vs = planner.build(cfg, "mock")["videos"]

@@ -15,3 +15,5 @@ reassure,r1,*第一次买*也别担心|给你送*运费险*,第一次买也别�
 reassure,r2,*48小时*发货|还送*运费险*|放心拍,四十八小时发货，还送运费险，放心拍,mechanism
 cta,c1,{live_date_text}|来*{room}*|等你,{live_date}，来{room}，等你,mechanism;date
 cta,c2,记好时间|{live_date_text}|*{room}*见,记好时间，{live_date}，{room}见,mechanism;date
+cta,c3,想要的姑娘|*直播间*等你,想要的姑娘，直播间等你,mechanism
+hook,h7,换季脸上*干巴巴*|这瓶*乳液*|一定要试试,换季脸上干巴巴，这瓶乳液，一定要试试,

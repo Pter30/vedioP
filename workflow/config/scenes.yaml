@@ -1,7 +1,7 @@
 # look -> 服装；scenes -> 该段可用场景。image 可空：为空时只用文字描述场景
 looks:
-  home: 浅粉色真丝长袖睡袍，粉色洗脸发箍，几乎素颜
-  glam: 白色长袖衬衫配白色半身长裙，长卷发，淡妆，小耳钉
+  home: 浅粉色真丝长袖睡袍，粉色洗脸发箍把头发全部向后拢，几乎素颜，皮肤水润
+  glam: 收腰白色长袖衬衫配白色半身长裙，柔顺有光泽的长卷发拨到一侧，精致的主播妆容，小耳钉，气质干练大方
 scenes:
   vanity:   {desc: 真实住宅里的梳妆台前，桌面有些杂乱，白纱窗帘透进早晨自然光, image: {file: assets/generated/s_vanity.png, prompt: 真实住宅的梳妆台一角，桌面稍微杂乱，白纱窗帘，早晨自然光，手机竖拍，无人物，无文字}}
   bathroom: {desc: 普通住宅浴室的镜柜旁，暖色顶灯，毛巾和牙杯入镜, image: {file: assets/generated/s_bathroom.png, prompt: 普通住宅浴室镜柜旁，暖色顶灯，毛巾和牙杯，手机竖拍，无人物，无文字}}
@@ -11,6 +11,10 @@ scenes:
   street_b: {desc: 梧桐树下的城市街边，下午侧光，远处有行人和车, image: {file: assets/generated/s_street_b.png, prompt: 梧桐树下的城市街边，下午侧光，远处行人和车，手机竖拍，无招牌文字}}
 segments:
   hook:     {scenes: [vanity, bathroom], action: 坐着面对镜头，一只手用化妆棉轻按脸颊，像在和朋友视频聊天}
+  hook_product:
+    scenes: [vanity, bathroom]
+    action: 坐在梳妆台前，一只手拿着乳液瓶举到胸前，另一只手轻拍脸颊，像在和朋友视频聊天
+    product: {file: assets/lotion_bottle.png, desc: 细长的白色竖纹圆柱瓶身、金色透明瓶盖的乳液瓶}
   endorse:  {scenes: [store_a, store_b], action: 朝镜头慢慢走两步，边走边说，一只手自然抬起}
   offer:    {scenes: [store_a, store_b], action: 站定，身体微微前倾，说到价格时抬一下手}
   gifts:    {scenes: [store_b, store_a], action: 双手在胸前自然比划，语气惊喜但不夸张}

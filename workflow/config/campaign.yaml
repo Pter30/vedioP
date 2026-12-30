@@ -1,10 +1,10 @@
 # 每次批量任务只需改这个文件 + scripts.csv
 name: cemoy_v1
 count: 20                 # 成片数量
-personas: [p1]            # 用哪些人物；多个人物会平均分配
+personas: [v2]            # 用哪些人物；多个人物会平均分配
 provider: happywan        # happywan | seedance | mock（免费占位预览）
 provider_by_segment: {}   # 某段单独换模型，例如 {hook: seedance}
-takes: 3                  # 每个镜头抽几条
+takes: 1                  # 每个镜头抽几条；先抽 1 条，不满意的再加
 budget_yuan: 200          # 本任务累计花费上限，超出就停止提交
 concurrency: 4
 min_diff: 2               # 任意两条成片至少有几段不同（防重复度过高）
@@ -15,6 +15,8 @@ vars:                     # 口播里的 {变量}；为空时禁止正式生成
   live_date: ""           # 口播念法，例：一月八号晚上七点
   live_date_text: ""      # 字幕显示，例：1月8号 19:00
 
+# flip: true 把该段画面左右翻转（产品文字出现镜像时用）；staging 换一种演法，如 hook_product 手持产品
+# 可加 lines: [h1, h3] 只用指定台词
 # 每段准备多少个不同镜头（每个人物）。生成费按"相加"涨，可组合数按"相乘"涨
 segments:
   - {id: hook,     pool: 6, look: home}
@@ -47,9 +49,10 @@ providers:
   happywan:
     model: happywan        # 要更快可换 happywan-prime，但更贵，需同时改 yuan_per_second
     base_url: https://dashscope.aliyuncs.com   # 若需业务空间域名：https://<业务空间ID>.cn-beijing.maas.aliyuncs.com
-    resolution: 720P
+    resolution: 480P       # 最省钱；某段要更清晰，在该段写 resolution: 720P
     min_duration: 3
-    yuan_per_second: 0.6
+    yuan_per_second: {480P: 0.3, 720P: 0.6, 1080P: 1.2}
+    inline_media: true     # 素材随请求以 base64 发送；素材很大时改 false，走百炼临时存储
   seedance:
     model: doubao-seedance-2-0-260128
     base_url: https://ark.cn-beijing.volces.com

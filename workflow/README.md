@@ -83,6 +83,15 @@ python3 run.py try
 `scripts.csv`：`|` 分句，`*重点*` 变黄放大；`spoken` 是给模型念的，数字写成汉字；
 `overlay` 里 `mechanism` 是底部机制图，`cream@1` 是第 2 句时弹出面霜，`date` 是顶部直播时间。
 
+## 怎么最省钱
+
+- 默认 480P（0.3 元/秒），是 720P 的一半；只给开头手持产品那一段写 `resolution: 720P`。
+- `takes: 1` 先抽一条，在 `review.html` 看过再补，不要一开始就抽 3 条。
+- 虚构人物 `v2` 已备好（`assets/v2/`），不必重跑 `cast`。
+- 先用 `--mock` 免费核对话术和排版，再付费。
+
+试跑一条：`python3 run.py generate --config config/trial.yaml`，再依次 `review`、`compose`。
+
 ## 省钱和防错
 
 - 提交前先占预算，超出就停；重跑只补没完成的镜头。
@@ -92,7 +101,10 @@ python3 run.py try
 
 ## 自动质检的边界
 
-自动检查画幅、时长、黑屏、卡住、有没有声音。填写 `qc.asr_model_dir` 并安装 `sherpa-onnx numpy` 后，还会核对台词。
+自动检查画幅、时长、黑屏、卡住、有没有声音。填写 `qc.asr_model_dir` 并安装 `sherpa-onnx numpy pypinyin` 后，还会核对台词。
+**强烈建议开启**：实测模型说完台词后会偶尔自己加话，开启后会自动剪掉。模型下载：
+https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+
 脸像不像、口型、手指、背景人物变形需要人工在 `review.html` 里挑。
 
 ## 测试

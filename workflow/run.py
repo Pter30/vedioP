@@ -124,8 +124,8 @@ class Job:
             mp, m = self.meta(k, t), rj(self.meta(k, t), {})
             if m.get("status") != "done":
                 continue
-            if "qc" not in m or m.get("qc_cfg") != self.cfg["qc"]:
-                m["qc"], m["qc_cfg"] = media.qc(mp.with_suffix(".mp4"), self.plan["shots"][k], self.cfg), self.cfg["qc"]
+            if "qc" not in m or m.get("qc_cfg") != {**self.cfg["qc"], "v": 4}:
+                m["qc"], m["qc_cfg"] = media.qc(mp.with_suffix(".mp4"), self.plan["shots"][k], self.cfg), {**self.cfg["qc"], "v": 4}
                 wj(mp, m)
             rows.append((k, t, m["qc"]))
         cards = "".join(
@@ -175,7 +175,7 @@ document.getElementById('x').onclick=()=>{const a=document.createElement('a');a.
                 continue
             out = self.dir / "final" / f"{v['id']}.mp4"
             sig = json.loads(json.dumps([look, [[k, str(picks[k][0].name), picks[k][1], picks[k][0].stat().st_mtime,
-                                         self.plan["shots"][k]["subtitle"], self.plan["shots"][k]["overlay"]] for k in v["shots"]]]))
+                                         self.plan["shots"][k]["subtitle"], self.plan["shots"][k]["overlay"], self.plan["shots"][k]["flip"]] for k in v["shots"]]]))
             if out.exists() and rj(out.with_suffix(".json"), {}).get("sig") == sig:
                 continue
             try:
@@ -225,6 +225,20 @@ def assets(cfg):
         print(f"已生成 {dst}（请人工确认后再生成视频）")
 
 
+def cast(cfg, pid):
+    """付费：用纯文字生成虚构人物的定妆片段，截出脸部参考图和声音样本。"""
+    p = cfg["_personas"][pid]
+    c, mp4 = p["cast"], ROOT / "assets" / pid / "cast.mp4"
+    if not mp4.exists():
+        generate_once(cfg, {"prompt": c["prompt"], "refs": [], "voice": "", "resolution": c["resolution"],
+                            "duration": c["duration"]}, mp4.with_suffix(".json"), mp4)
+    dur = media.probe(mp4)["dur"]
+    for i, im in enumerate(p["images"]):  # 均匀截取正脸和侧脸
+        media.ff("-ss", f"{dur * (i + 0.5) / len(p['images']):.2f}", "-i", mp4, "-frames:v", 1, planner.path(im["file"]))
+    media.ff("-i", mp4, "-vn", "-ac", 1, "-ar", 24000, planner.path(p["voice"]))
+    print(f"人物 {pid} 已就绪，请看一遍 {mp4}；不满意就删除它再重跑")
+
+
 def ping(cfg):
     pc = cfg["providers"]["happywan"]
     providers.HappyWan(pc).policy()
@@ -233,13 +247,18 @@ def ping(cfg):
 
 def try_one(cfg, prompt):
     """付费：不用人物素材，生成一条 3 秒 480P 短片，验证整条链路。"""
-    pc, d = cfg["providers"]["happywan"], ROOT / "runs" / "try"
-    a, mp = providers.HappyWan(pc), d / "task.json"
+    d = ROOT / "runs" / "try"
+    generate_once(cfg, {"prompt": prompt, "refs": [], "voice": "", "resolution": "480P", "duration": 3},
+                  d / "task.json", lambda tid: d / f"{tid}.mp4")
+
+
+def generate_once(cfg, shot, mp, out):
+    a = providers.HappyWan(cfg["providers"]["happywan"])
     m = rj(mp, {})
     if m.get("task_id"):
         print(f"继续查询上次的任务 {m['task_id']}，不重复提交")
     else:
-        m = {"task_id": a.submit({"prompt": prompt, "refs": [], "voice": "", "resolution": "480P", "duration": 3})}
+        m = {"task_id": a.submit(shot)}
         wj(mp, m)
         print(f"已提交 {m['task_id']}，等待生成")
     deadline = time.time() + 3600
@@ -250,7 +269,7 @@ def try_one(cfg, prompt):
     if r[0] == "failed":
         mp.unlink()
         raise providers.ProviderError(r[1])
-    out = d / f"{m['task_id']}.mp4"
+    out = out(m["task_id"]) if callable(out) else out
     providers.download(r[1], out)
     mp.unlink()
     print(f"已生成 {out}")
@@ -258,10 +277,11 @@ def try_one(cfg, prompt):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("step", choices=["ping", "try", "assets", "plan", "generate", "review", "compose", "report", "all"])
+    ap.add_argument("step", choices=["ping", "try", "cast", "assets", "plan", "generate", "review", "compose", "report", "all"])
     ap.add_argument("--mock", action="store_true", help="免费占位预览，不调用 API")
     ap.add_argument("--config", help="另一份 campaign.yaml")
     ap.add_argument("--count", type=int, help="临时改成片数量")
+    ap.add_argument("--persona", default="v2", help="仅用于 cast")
     ap.add_argument("--prompt", default="清晨的阳光照进安静的厨房，桌上一杯热咖啡冒着热气，镜头缓慢推近。", help="仅用于 try")
     a = ap.parse_args()
     try:
@@ -272,6 +292,8 @@ def main():
             return ping(cfg)
         if a.step == "try":
             return try_one(cfg, a.prompt)
+        if a.step == "cast":
+            return cast(cfg, a.persona)
         if a.step == "assets":
             return assets(cfg)
         job, bad = Job(cfg, a.mock), 0

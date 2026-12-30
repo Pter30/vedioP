@@ -70,7 +70,7 @@ class HappyWan:
     def _url(self, p):
         with self.lock:  # 同一素材本次运行只传一次
             if p not in self.cache:
-                self.cache[p] = self._upload(p)
+                self.cache[p] = data_uri(p) if self.pc.get("inline_media") else self._upload(p)
             return self.cache[p]
 
     def policy(self):

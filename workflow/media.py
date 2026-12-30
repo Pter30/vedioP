@@ -1,5 +1,5 @@
 """质检与合成（全部走 ffmpeg）。"""
-import difflib, hashlib, json, re, subprocess
+import array, difflib, hashlib, json, math, re, subprocess
 from pathlib import Path
 from PIL import Image
 from planner import chars, path
@@ -24,15 +24,20 @@ def probe(p):
 
 
 def speech_span(p, dur):
-    """首尾静音之间的区间，用来剪气口和给字幕对时。"""
-    log = ff("-i", p, "-af", "highpass=f=100,silencedetect=n=-35dB:d=0.15", "-f", "null", "-")
-    starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", log)]
-    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
-    a = ends[0] if starts and ends and starts[0] <= 0.05 else 0.0
-    b = dur
-    if starts and (len(ends) < len(starts) or ends[-1] >= dur - 0.08):
-        b = starts[-1]
-    return (a, b) if b - a > 0.5 else None
+    """人声起止时间，用来剪气口和给字幕对时。按 50ms 能量判断，阈值相对人声音量，不怕环境底噪。"""
+    pcm = array.array("h", subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(p), "-af", "highpass=f=150", "-ar", "8000", "-ac", "1", "-f", "s16le", "-"],
+        capture_output=True, check=True).stdout)
+    n, db = 400, []
+    for i in range(0, len(pcm) - n + 1, n):
+        db.append(20 * math.log10(math.sqrt(sum(x * x for x in pcm[i:i + n]) / n) / 32768 + 1e-6))
+    if not db:
+        return None
+    loud = sorted(db)[int(len(db) * 0.8)]
+    on = [i for i, v in enumerate(db) if v > loud - 14]
+    if loud < -45 or len(on) < 10:
+        return None
+    return on[0] * 0.05, min(dur, (on[-1] + 1) * 0.05)
 
 
 _asr = None
@@ -50,7 +55,7 @@ def transcribe(p, model_dir):
     st = _asr.create_stream()
     st.accept_waveform(16000, np.frombuffer(raw, dtype=np.float32))
     _asr.decode_stream(st)
-    return st.result.text
+    return st.result
 
 
 def qc(p, shot, cfg):
@@ -72,9 +77,17 @@ def qc(p, shot, cfg):
         bad.append("画面卡住超过1秒")
     match = None
     if cfg["qc"]["asr_model_dir"] and shot["provider"] != "mock":
-        clean = lambda s: re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", s).lower()
-        heard = transcribe(p, cfg["qc"]["asr_model_dir"])
-        match = round(difflib.SequenceMatcher(None, clean(shot["spoken"]), clean(heard)).ratio(), 3)
+        from pypinyin import lazy_pinyin  # 按读音比较：品牌名常被识别成同音字
+        clean = lambda s: lazy_pinyin(re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", s).lower())
+        res = transcribe(p, cfg["qc"]["asr_model_dir"])
+        heard, want = res.text, clean(shot["spoken"])
+        toks = [(clean(k), t) for k, t in zip(res.tokens, res.timestamps) if clean(k)]
+        n = len(want)
+        # 模型说完台词后偶尔会自己加话：台词逐字念对时，在多余内容开始前剪断
+        if span and len(toks) > n and [y for k, _ in toks[:n] for y in k] == want:
+            cut = min(toks[n][1] - 0.13, toks[n - 1][1] + 0.35)  # 合成时会再留 0.12 秒尾巴
+            span, heard = (span[0], max(cut, toks[n - 1][1])), shot["spoken"]
+        match = round(difflib.SequenceMatcher(None, want, clean(heard)).ratio(), 3)
         if match < cfg["qc"]["min_text_match"]:
             bad.append(f"台词不符（{match}）：{heard}")
     return dict(ok=not bad, issues=bad, span=span, match=match)
@@ -114,14 +127,14 @@ def compose(video, plan, picks, cfg, work, clip_cache, out):
         dur = probe(src)["dur"]
         a, b = max(0, span[0] - 0.1), min(dur, span[1] + 0.12)
         # 归一化后的镜头跨成片复用：同一镜头只转码一次
-        tag = hashlib.sha256(f"{src}|{Path(src).stat().st_mtime_ns}|{a:.3f}|{b:.3f}|{c['speed']}".encode()).hexdigest()[:16]
+        tag = hashlib.sha256(f"{src}|{Path(src).stat().st_mtime_ns}|{a:.3f}|{b:.3f}|{c['speed']}|{shot['flip']}".encode()).hexdigest()[:16]
         clip = Path(clip_cache) / f"{tag}.mov"
         if not clip.exists():
             clip.parent.mkdir(parents=True, exist_ok=True)
             part = clip.with_suffix(".part.mov")
             ff("-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", src, "-vf",
                f"setpts=(PTS-STARTPTS)/{c['speed']},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
-               f"crop={W}:{H},fps={FPS},setsar=1,format=yuv420p",
+               f"crop={W}:{H},fps={FPS},setsar=1,format=yuv420p" + (",hflip" if shot["flip"] else ""),
                "-af", f"asetpts=PTS-STARTPTS,atempo={c['speed']},loudnorm=I=-16:TP=-1.5,aresample=48000,apad",
                "-t", f"{(b - a) / c['speed']:.3f}", "-ac", 2,
                "-c:v", "libx264", "-preset", "veryfast", "-crf", 14, "-c:a", "pcm_s16le", part)

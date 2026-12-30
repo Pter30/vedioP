@@ -1,0 +1,75 @@
+# 每次批量任务只需改这个文件 + scripts.csv
+name: trial
+count: 1                 # 成片数量
+personas: [v2]            # 用哪些人物；多个人物会平均分配
+provider: happywan        # happywan | seedance | mock（免费占位预览）
+provider_by_segment: {}   # 某段单独换模型，例如 {hook: seedance}
+takes: 1                  # 每个镜头抽几条
+budget_yuan: 30          # 本任务累计花费上限，超出就停止提交
+concurrency: 4
+min_diff: 2               # 任意两条成片至少有几段不同（防重复度过高）
+seed: 7
+
+vars:                     # 口播里的 {变量}；为空时禁止正式生成
+  room: ""                # 直播间名称
+  live_date: ""           # 口播念法，例：一月八号晚上七点
+  live_date_text: ""      # 字幕显示，例：1月8号 19:00
+
+# 可加 lines: [h1, h3] 只用指定台词
+# 每段准备多少个不同镜头（每个人物）。生成费按"相加"涨，可组合数按"相乘"涨
+segments:
+  - {id: hook,     pool: 1, look: home, lines: [h7], scenes: [vanity], staging: hook_product, flip: true, resolution: 720P}
+  - {id: endorse,  pool: 1, look: glam, lines: [e1], scenes: [store_a], resolution: 720P}
+  - {id: offer,    pool: 1, look: glam, lines: [o1], scenes: [store_a], resolution: 720P}
+  - {id: gifts,    pool: 1, look: glam, lines: [g1], scenes: [store_b], resolution: 720P}
+  - {id: reassure, pool: 1, look: glam, lines: [r1], scenes: [street_a]}
+  - {id: cta,      pool: 1, look: glam, lines: [c3], scenes: [street_a]}
+
+banned:                   # 命中即拦截
+  - 最
+  - 第一
+  - 全网
+  - 唯一
+  - 亲测
+  - 我自己用
+  - 我一直用
+  - 我每天用
+  - 胶原新生
+  - 促生
+  - 真皮
+  - 细胞
+  - 治疗
+  - 1.8折
+  - 一点八折
+
+allowed: [第一次]         # 含禁用字但可以用的词
+
+providers:
+  happywan:
+    model: happywan        # 要更快可换 happywan-prime，但更贵，需同时改 yuan_per_second
+    base_url: https://dashscope.aliyuncs.com   # 若需业务空间域名：https://<业务空间ID>.cn-beijing.maas.aliyuncs.com
+    resolution: 480P       # 最省钱；某段要更清晰，在该段写 resolution: 720P
+    min_duration: 3
+    yuan_per_second: {480P: 0.3, 720P: 0.6, 1080P: 1.2}
+    inline_media: true     # 素材随请求以 base64 发送；素材很大时改 false，走百炼临时存储
+  seedance:
+    model: doubao-seedance-2-0-260128
+    base_url: https://ark.cn-beijing.volces.com
+    resolution: 720p
+    min_duration: 4
+    yuan_per_million_tokens: 46
+  mock: {resolution: 720p, min_duration: 3}
+image:                    # 用于补齐人物定妆图、场景图（python run.py assets）
+  model: doubao-seedream-5-0-pro-260628
+  base_url: https://ark.cn-beijing.volces.com
+
+compose:
+  chars_per_second: 5.8   # 估算镜头时长用；对标视频实测约 6.3
+  speed: 1.06             # 成片轻微提速，贴近对标节奏
+  font: WenQuanYi Zen Hei # 换成已安装且有商用授权的粗宋体更像对标
+  grain: 4
+  bgm: ""                 # 有授权的音乐文件，可空
+  ai_label: AI生成        # 不可为空
+qc:
+  asr_model_dir: ""       # sherpa-onnx SenseVoice 目录；填了才会自动核对台词
+  min_text_match: 0.85

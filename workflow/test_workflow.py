@@ -83,8 +83,26 @@ class T(unittest.TestCase):
         self.assertEqual([m["type"] for m in body["input"]["media"]], ["reference_image"] * 3 + ["reference_audio"])
         self.assertTrue(body["input"]["media"][0]["url"].startswith("oss://"))
         self.assertEqual(head["X-DashScope-Async"], "enable")
+        self.assertIn("@图1、@图2", body["input"]["prompt"])
+        self.assertIn("@音频1", body["input"]["prompt"])
+        self.assertNotIn("@@", body["input"]["prompt"])
+        self.assertIs(body["parameters"]["watermark"], False)
         j.generate()
         self.assertEqual(len(Fake.log), n)
+
+    def test_ping_and_try(self):
+        cfg = self.job().cfg
+        with mock.patch.object(run, "ROOT", self.tmp):
+            run.ping(cfg)
+            self.assertEqual(Fake.log, [])  # ping 不提交付费任务
+            run.try_one(cfg, "图1")
+            body = Fake.log[0][1]
+            self.assertEqual(body["parameters"]["reference_task_type"], "auto")
+            self.assertEqual(body["input"], {"prompt": "图1"})
+            self.assertTrue((self.tmp / "runs/try/t1.mp4").exists())
+            run.wj(self.tmp / "runs/try/task.json", {"task_id": "old"})
+            run.try_one(cfg, "x")
+            self.assertEqual(len(Fake.log), 1)  # 中断后续查，不重复付费
 
     def test_seedance_uses_reported_tokens(self):
         j = self.job("seedance")

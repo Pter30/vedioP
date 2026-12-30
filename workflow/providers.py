@@ -1,5 +1,5 @@
 """视频模型适配层：submit() 返回任务号，poll() 返回 (状态, 视频地址, 实际费用)。"""
-import base64, mimetypes, os, subprocess, threading, time, uuid
+import base64, mimetypes, os, re, subprocess, threading, time, uuid
 from pathlib import Path
 import requests
 
@@ -73,10 +73,14 @@ class HappyWan:
                 self.cache[p] = self._upload(p)
             return self.cache[p]
 
+    def policy(self):
+        """获取上传凭证。免费，也用来检查密钥和地址是否可用。"""
+        return _request("GET", f"{self.base}/api/v1/uploads", headers=self.auth,
+                        params={"action": "getPolicy", "model": self.pc["model"]})["data"]
+
     def _upload(self, p):
         """传到百炼临时存储，得到 oss:// 地址（官方说明有效期 48 小时）。"""
-        d = _request("GET", f"{self.base}/api/v1/uploads", headers=self.auth,
-                     params={"action": "getPolicy", "model": self.pc["model"]})["data"]
+        d = self.policy()
         # 用 ASCII 文件名，避免中文名带来的签名和表单编码问题
         key = f"{d['upload_dir']}/{uuid.uuid4().hex}{Path(p).suffix.lower()}"
         form = {"OSSAccessKeyId": d["oss_access_key_id"], "Signature": d["signature"], "policy": d["policy"],
@@ -91,9 +95,12 @@ class HappyWan:
         media = [{"type": "reference_image", "url": self._url(p)} for p in shot["refs"]]
         if shot["voice"]:
             media.append({"type": "reference_audio", "url": self._url(shot["voice"])})
-        body = {"model": self.pc["model"], "input": {"prompt": shot["prompt"], "media": media},
-                "parameters": {"reference_task_type": "reference", "resolution": shot["resolution"],
-                               "ratio": "9:16", "duration": shot["duration"], "audio": True}}
+        # 官方提示词指南用 @图1、@音频1 引用素材；没有素材时是文生视频，类型必须为 auto
+        prompt = re.sub(r"(?<!@)(图|音频)(?=\d)", r"@\1", shot["prompt"]) if media else shot["prompt"]
+        body = {"model": self.pc["model"], "input": {"prompt": prompt, **({"media": media} if media else {})},
+                "parameters": {"reference_task_type": "reference" if media else "auto",
+                               "resolution": shot["resolution"], "ratio": "9:16", "duration": shot["duration"],
+                               "audio": True, "watermark": False}}
         r = _request("POST", f"{self.base}/api/v1/services/aigc/video-generation/video-synthesis", retry=False,
                      headers={**self.auth, "X-DashScope-Async": "enable",
                               "X-DashScope-OssResourceResolve": "enable"}, json=body)

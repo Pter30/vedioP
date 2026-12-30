@@ -45,8 +45,8 @@ allowed: [第一次]         # 含禁用字但可以用的词
 
 providers:
   happywan:
-    model: happywan
-    base_url: https://dashscope.aliyuncs.com   # 控制台若给了业务空间专属域名，填在这里
+    model: happywan        # 要更快可换 happywan-prime，但更贵，需同时改 yuan_per_second
+    base_url: https://dashscope.aliyuncs.com   # 若需业务空间域名：https://<业务空间ID>.cn-beijing.maas.aliyuncs.com
     resolution: 720P
     min_duration: 3
     yuan_per_second: 0.6

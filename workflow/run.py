@@ -225,17 +225,53 @@ def assets(cfg):
         print(f"已生成 {dst}（请人工确认后再生成视频）")
 
 
+def ping(cfg):
+    pc = cfg["providers"]["happywan"]
+    providers.HappyWan(pc).policy()
+    print(f"密钥可用：{pc['base_url']}，模型 {pc['model']}（只验证密钥和地址，没有生成视频）")
+
+
+def try_one(cfg, prompt):
+    """付费：不用人物素材，生成一条 3 秒 480P 短片，验证整条链路。"""
+    pc, d = cfg["providers"]["happywan"], ROOT / "runs" / "try"
+    a, mp = providers.HappyWan(pc), d / "task.json"
+    m = rj(mp, {})
+    if m.get("task_id"):
+        print(f"继续查询上次的任务 {m['task_id']}，不重复提交")
+    else:
+        m = {"task_id": a.submit({"prompt": prompt, "refs": [], "voice": "", "resolution": "480P", "duration": 3})}
+        wj(mp, m)
+        print(f"已提交 {m['task_id']}，等待生成")
+    deadline = time.time() + 3600
+    while (r := a.poll(m["task_id"]))[0] == "running":
+        if time.time() > deadline:
+            raise providers.ProviderError("等待超时，重跑会继续查询同一任务")
+        time.sleep(10)
+    if r[0] == "failed":
+        mp.unlink()
+        raise providers.ProviderError(r[1])
+    out = d / f"{m['task_id']}.mp4"
+    providers.download(r[1], out)
+    mp.unlink()
+    print(f"已生成 {out}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("step", choices=["assets", "plan", "generate", "review", "compose", "report", "all"])
+    ap.add_argument("step", choices=["ping", "try", "assets", "plan", "generate", "review", "compose", "report", "all"])
     ap.add_argument("--mock", action="store_true", help="免费占位预览，不调用 API")
     ap.add_argument("--config", help="另一份 campaign.yaml")
     ap.add_argument("--count", type=int, help="临时改成片数量")
+    ap.add_argument("--prompt", default="清晨的阳光照进安静的厨房，桌上一杯热咖啡冒着热气，镜头缓慢推近。", help="仅用于 try")
     a = ap.parse_args()
     try:
         cfg = planner.load(a.config)
         if a.count:
             cfg["count"] = a.count
+        if a.step == "ping":
+            return ping(cfg)
+        if a.step == "try":
+            return try_one(cfg, a.prompt)
         if a.step == "assets":
             return assets(cfg)
         job, bad = Job(cfg, a.mock), 0
